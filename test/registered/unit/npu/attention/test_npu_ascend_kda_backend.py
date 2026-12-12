@@ -349,6 +349,20 @@ class TestForwardTargetVerify(CustomTestCase):
             patch.object(kda_mod, "kda_target_verify", MagicMock(return_value=out)),
         )
 
+    def test_empty_verify_returns_empty_output_without_state_access(self):
+        backend = self._backend(include_intermediate=False)
+        backend.state_layer_cache = MagicMock(
+            side_effect=AssertionError("empty verify must not access state")
+        )
+        inputs = torch.empty((0, 24), dtype=torch.bfloat16)
+        result = backend._forward_target_verify(
+            _make_layer(), self._forward_batch(), inputs, torch.empty(0), torch.empty(0)
+        )
+        self.assertEqual(result.shape, (1, 0, 2, 4))
+        self.assertEqual(result.dtype, inputs.dtype)
+        self.assertEqual(result.device, inputs.device)
+        backend.state_layer_cache.assert_not_called()
+
     def test_missing_intermediate_state_raises(self):
         backend = self._backend(include_intermediate=False)
         with self.assertRaises(RuntimeError):

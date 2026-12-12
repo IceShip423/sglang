@@ -344,6 +344,9 @@ class AscendKDAAttnBackend(KDAAttnBackend):
         b: torch.Tensor,
     ) -> torch.Tensor:
         """Run fixed-width DSpark verify with Ascend-native state snapshots."""
+        if mixed_qkv.shape[0] == 0:
+            return mixed_qkv.new_empty((1, 0, layer.num_v_heads, layer.head_v_dim))
+
         metadata = self.forward_metadata
         seq_len = mixed_qkv.shape[0]
         query_start_loc = metadata.query_start_loc
